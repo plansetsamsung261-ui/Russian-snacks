@@ -1,28 +1,47 @@
 name: Build mod
+
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
-permissions:
-  contents: read
+    paths:
+      - 'src-fixed.zip'
+      - '.github/workflows/build.yml'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Extract source archive
+        run: |
+          if [ -f src-fixed.zip ]; then
+            unzip -o src-fixed.zip -d .
+          else
+            echo "src-fixed.zip was not found in the repository root"
+            exit 1
+          fi
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build with Gradle
-        uses: gradle/gradle-build-action@v3
-        with:
-          gradle-version: '8.8'
-          arguments: build --no-daemon
-      - name: Upload mod JAR
+        run: gradle build
+
+      - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
           name: produktoviyray-forge-1.20.1
           path: build/libs/*.jar
+          if-no-files-found: error
